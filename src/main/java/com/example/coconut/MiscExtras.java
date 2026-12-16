@@ -1,0 +1,88 @@
+package com.example.coconut;
+
+import net.minecraft.client.Minecraft;
+
+public final class MiscExtras {
+    private MiscExtras() {
+    }
+
+    /** Holds the look of the Click GUI. Open the GUI with Right Shift. */
+    public static class ClickGui extends Feature {
+        public ClickGui() {
+            super("ClickGUI", Category.MISC, "Settings for this menu: theme, stars, planets, panel opacity.");
+            mode("Theme", 0, "Cosmos", "Nebula", "Aurora", "Solar");
+            bool("Stars", true);
+            num("Star Speed", 1.0, 0.0, 4.0, 0.25);
+            bool("Planets", true);
+            bool("Shooting Stars", true);
+            num("Panel Opacity", 0.82, 0.4, 1.0, 0.02);
+        }
+
+        @Override
+        public boolean defaultEnabled() {
+            return true;
+        }
+
+        @Override
+        public void onTick(Minecraft c) {
+        }
+    }
+
+    /** Four chat macros. Set the text with .macro <1-4> <text>; bind keys in Controls. */
+    public static class Macros extends Feature {
+        public Macros() {
+            super("Macros", Category.MISC, "Enables the four macro keys (default J K L ;). Set text with .macro <1-4> <text>.");
+        }
+
+        @Override
+        public boolean defaultEnabled() {
+            return true;
+        }
+
+        @Override
+        public void onTick(Minecraft c) {
+        }
+
+        public static void run(Minecraft c, int index) {
+            Feature f = Features.get("macros");
+            if (f == null || !f.isEnabled() || c.player == null || c.player.connection == null) return;
+            if (index < 0 || index >= CoconutClient.CONFIG.macros.size()) return;
+            String text = CoconutClient.CONFIG.macros.get(index);
+            if (text == null || text.isBlank()) return;
+            if (text.startsWith("/")) c.player.connection.sendCommand(text.substring(1));
+            else c.player.connection.sendChat(text);
+        }
+    }
+
+    public static class Performance extends Feature {
+        private final Setting render = num("Render Distance", 8, 2, 32, 1);
+        private final Setting entities = num("Entity Distance", 0.75, 0.5, 5.0, 0.25);
+        private int prevRender = -1;
+        private double prevEntity = -1;
+
+        public Performance() {
+            super("Performance", Category.MISC, "Lowers render and entity distance for more FPS. Restores your values when off.");
+        }
+
+        @Override
+        public void onTick(Minecraft c) {
+            if (prevRender < 0) {
+                prevRender = c.options.renderDistance().get();
+                prevEntity = c.options.entityDistanceScaling().get();
+            }
+            if (c.options.renderDistance().get() != render.asInt()) c.options.renderDistance().set(render.asInt());
+            if (Math.abs(c.options.entityDistanceScaling().get() - entities.value) > 0.001)
+                c.options.entityDistanceScaling().set(entities.value);
+        }
+
+        @Override
+        public void onDisable() {
+            Minecraft c = Minecraft.getInstance();
+            if (prevRender > 0) {
+                c.options.renderDistance().set(prevRender);
+                c.options.entityDistanceScaling().set(prevEntity);
+            }
+            prevRender = -1;
+        }
+    }
+}
